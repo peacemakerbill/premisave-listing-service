@@ -379,7 +379,7 @@ public class BookingService {
         String refundReference = "booking-refund-" + booking.getId();
         WalletTransferRequest refundRequest = new WalletTransferRequest(
                 booking.getOwnerId(), tenant.getEmail(), booking.getTotalAmount(),
-                "Refund for cancelled booking " + booking.getId(), refundReference, INITIATED_BY);
+                "Refund for cancelled booking of " + listingTitle, refundReference, INITIATED_BY);
 
         WalletTransferService.Result refund = walletTransfers.transfer(refundRequest);
         if (!refund.paid()) {

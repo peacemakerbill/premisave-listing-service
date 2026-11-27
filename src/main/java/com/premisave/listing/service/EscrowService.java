@@ -3,6 +3,7 @@ package com.premisave.listing.service;
 import com.premisave.listing.config.EscrowProperties;
 import com.premisave.listing.dto.wallet_service.EscrowPayoutRequest;
 import com.premisave.listing.entity.Booking;
+import com.premisave.listing.entity.Listing;
 import com.premisave.listing.enums.BookingStatus;
 import com.premisave.listing.enums.EscrowStatus;
 import lombok.RequiredArgsConstructor;
@@ -110,7 +111,7 @@ public class EscrowService {
 
         if (!refundDone) {
             Outcome outcome = payOut(booking, booking.getTenantEmail(), booking.getRefundAmount(),
-                    "Refund for cancelled booking " + id, booking.getRefundReference());
+                    "Refund for cancelled booking of " + titleOf(booking), booking.getRefundReference());
             if (outcome.ok()) {
                 refundDone = true;
                 apply(id, new Update().set("refundSettled", true));
@@ -121,7 +122,7 @@ public class EscrowService {
 
         if (!payoutDone) {
             Outcome outcome = payOut(booking, booking.getOwnerEmail(), booking.getOwnerPayoutAmount(),
-                    "Amount kept after cancellation of booking " + id, booking.getPayoutReference());
+                    "Amount kept after cancellation of booking of " + titleOf(booking), booking.getPayoutReference());
             if (outcome.ok()) {
                 payoutDone = true;
                 apply(id, new Update().set("payoutSettled", true));
@@ -181,12 +182,23 @@ public class EscrowService {
         }
     }
 
+    /** The listing's name for wallet history lines, so people read a name and not an id. */
+    private String titleOf(Booking booking) {
+        try {
+            Listing listing = booking.getListingId() == null ? null : mongoTemplate.findById(booking.getListingId(), Listing.class);
+            if (listing != null && listing.getTitle() != null && !listing.getTitle().isBlank()) return listing.getTitle().trim();
+        } catch (RuntimeException e) {
+            log.debug("Could not read the listing name of booking {}: {}", booking.getId(), e.getMessage());
+        }
+        return "your listing";
+    }
+
     private boolean release(Booking booking) {
         String reference = "booking-release-" + booking.getId();
         // The owner receives the whole price: payouts carry no commission.
         BigDecimal ownerAmount = booking.getTotalAmount();
         Outcome outcome = payOut(booking, booking.getOwnerEmail(), ownerAmount,
-                "Payout for booking " + booking.getId(), reference);
+                "Payout for booking of " + titleOf(booking), reference);
         if (outcome.ok()) {
             apply(booking.getId(), new Update()
                     .set("ownerPayoutAmount", ownerAmount)

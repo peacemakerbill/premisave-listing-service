@@ -158,7 +158,7 @@ public class AdPromotionService {
                     promotion.getId(),
                     totalAmount,
                     WALLET_SERVICE_TAG,
-                    "Listing promotion: " + days + " day(s) for listing " + listing.getId()
+                    "Listing promotion: " + days + " day(s) for " + nameOf(listing)
             );
         } catch (WalletServiceUnavailableException e) {
             // wallet-service itself is unreachable — mark this attempt
@@ -290,7 +290,7 @@ public class AdPromotionService {
                     extension.getId(),
                     totalAmount,
                     WALLET_SERVICE_TAG,
-                    "Listing promotion extension: +" + additionalDays + " day(s) for listing " + listingId
+                    "Listing promotion extension: +" + additionalDays + " day(s) for " + nameOf(listing)
             );
         } catch (WalletServiceUnavailableException e) {
             extension.setPaymentStatus(PaymentStatus.FAILED);
@@ -456,6 +456,12 @@ public class AdPromotionService {
      * A listing can be promoted once it is approved. With review off, a listing that is still waiting (made before the
      * switch was turned off) is approved here. With review on, it waits for an admin.
      */
+    /** What a person reads in their wallet history: the listing's name, never its id. */
+    private static String nameOf(Listing listing) {
+        String title = listing.getTitle();
+        return title == null || title.isBlank() ? "your listing" : title.trim();
+    }
+
     private void ensurePromotable(Listing listing) {
         if (listing.isDeleted() || listing.isArchived()) {
             throw new RuntimeException("This listing is archived or deleted. Restore it before promoting it.");
