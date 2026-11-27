@@ -326,6 +326,23 @@
       "name": "storage.network.share",
       "type": "java.lang.String",
       "description": "Name of the network share. Used in messages only."
+    },
+    {
+      "name": "email.support",
+      "type": "java.lang.String",
+      "description": "Support address shown in the footer of every email. The same SUPPORT_EMAIL setting the auth service uses.",
+      "defaultValue": "thepeacemakerske@gmail.com"
+    },
+    {
+      "name": "booking.cancellation.default-policy",
+      "type": "com.premisave.listing.enums.CancellationPolicy",
+      "description": "The cancellation policy used when a listing has none of its own.",
+      "defaultValue": "MODERATE"
+    },
+    {
+      "name": "booking.cancellation.policies",
+      "type": "java.util.Map<com.premisave.listing.enums.CancellationPolicy,java.util.List<com.premisave.listing.config.CancellationProperties$Tier>>",
+      "description": "Refund tiers per cancellation policy (FLEXIBLE, MODERATE, STRICT). Each tier has hours-before-check-in and refund-percent. A tenant who cancels at least that many hours ahead gets that percentage back, and the best matching tier wins."
     }
   ],
   "hints": [
@@ -379,12 +396,6 @@
           "description": "Suppresses hostname resolution warnings from Spring Cloud."
         }
       ]
-    },
-    {
-      "name": "email.support",
-      "type": "java.lang.String",
-      "description": "Support address shown in the footer of every email. The same SUPPORT_EMAIL setting the auth service uses.",
-      "defaultValue": "thepeacemakerske@gmail.com"
     }
   ]
 }
