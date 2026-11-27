@@ -863,7 +863,7 @@ Administrators can change this service's addresses and limits, and switch its fe
 How a change reaches the running service:
 
 - **Feature switches** apply at once. The request filter reads them on every request and answers `503` with `code: FEATURE_DISABLED` and a message the app shows.
-- **Settings marked live** apply at once where the service binds them with `@ConfigurationProperties` and Spring Cloud is on the classpath (the services other than auth). Anything else applies after the service restarts. The app marks those rows "Restart needed" until then.
+- **Settings marked live** apply at once. After every change the service binds its `@ConfigurationProperties` classes again and hands the value to every `@Value` field and setter of its own beans (`RuntimeSettingsService.reinjectValues`), and the CORS rule is built for each request. Only a value a bean uses to build something when the service starts (a client, a filter) or takes through its constructor needs a restart: the addresses of other services in Feign clients, the payments API addresses read into records, the login rate limit and a few switches. The app marks those rows "Restart needed" until the service has restarted. With several copies of a service running, each copy applies a change only when the call reaches it, so restart the others or send the change to each.
 - Saved values are read from the database **before any bean is built** (`RuntimeSettingsBootListener`), so after a restart every `@Value` and configuration class sees them. If the database cannot be read at start up the service starts with its `.env` values.
 
 Passwords, secrets, API keys and database addresses are deliberately **not** settings. They stay in `.env` or the deployment's secret store.
@@ -874,12 +874,12 @@ Passwords, secrets, API keys and database addresses are deliberately **not** set
 | --- | --- | --- | --- |
 | Auth service address | `auth.service.url` | `AUTH_SERVICE_URL` | after restart |
 | Wallet service address | `wallet.service.url` | `WALLET_SERVICE_URL` | after restart |
-| Web app address | `frontend.url` | `FRONTEND_URL` | after restart |
-| Public file address | `storage.public-base-url` | `STORAGE_PUBLIC_BASE_URL` | after restart |
-| Exchange rate service address | `frankfurter.base-url` | `FRANKFURTER_BASE_URL` | after restart |
-| Allowed web origins | `cors.allowed-origins` | `CORS_ALLOWED_ORIGINS` | after restart |
-| Support email | `email.support` | `SUPPORT_EMAIL` | after restart |
-| Hold booking money in escrow | `escrow.enabled` | `ESCROW_ENABLED` | after restart |
-| Escrow release delay (hours) | `escrow.release-delay-hours` | `ESCROW_RELEASE_DELAY_HOURS` | after restart |
+| Web app address | `frontend.url` | `FRONTEND_URL` | at once |
+| Public file address | `storage.public-base-url` | `STORAGE_PUBLIC_BASE_URL` | at once |
+| Exchange rate service address | `frankfurter.base-url` | `FRANKFURTER_BASE_URL` | at once |
+| Allowed web origins | `cors.allowed-origins` | `CORS_ALLOWED_ORIGINS` | at once |
+| Support email | `email.support` | `SUPPORT_EMAIL` | at once |
+| Hold booking money in escrow | `escrow.enabled` | `ESCROW_ENABLED` | at once |
+| Escrow release delay (hours) | `escrow.release-delay-hours` | `ESCROW_RELEASE_DELAY_HOURS` | at once |
 | Bookings (feature switch) | `feature.bookings` | none, on unless switched off | at once |
 | New listings (feature switch) | `feature.listing-posting` | none, on unless switched off | at once |

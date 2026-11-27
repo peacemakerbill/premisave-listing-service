@@ -25,13 +25,13 @@ public class SettingsCatalog {
     private final List<SettingDef> settings = List.of(
             SettingDef.url("auth.service.url", "Auth service address", "Addresses", "Where the auth service can be reached.", "AUTH_SERVICE_URL", false),
             SettingDef.url("wallet.service.url", "Wallet service address", "Addresses", "Where the wallet service can be reached.", "WALLET_SERVICE_URL", false),
-            SettingDef.url("frontend.url", "Web app address", "Addresses", "Where the web app is served.", "FRONTEND_URL", false),
-            SettingDef.url("storage.public-base-url", "Public file address", "Addresses", "The address listing pictures are served from.", "STORAGE_PUBLIC_BASE_URL", false),
-            SettingDef.url("frankfurter.base-url", "Exchange rate service address", "Addresses", "Where exchange rates are fetched.", "FRANKFURTER_BASE_URL", false),
-            SettingDef.text("cors.allowed-origins", "Allowed web origins", "Addresses", "Websites that may call this service, separated by commas.", "CORS_ALLOWED_ORIGINS", false),
-            SettingDef.text("email.support", "Support email", "Addresses", "Shown to people who need help.", "SUPPORT_EMAIL", false),
-            SettingDef.flag("escrow.enabled", "Hold booking money in escrow", "Bookings", "Keep a booking payment safe until the stay is completed.", "ESCROW_ENABLED", false),
-            SettingDef.number("escrow.release-delay-hours", "Escrow release delay (hours)", "Bookings", "How long after check out the money is released.", "ESCROW_RELEASE_DELAY_HOURS", false),
+            SettingDef.url("frontend.url", "Web app address", "Addresses", "Where the web app is served.", "FRONTEND_URL", true),
+            SettingDef.url("storage.public-base-url", "Public file address", "Addresses", "The address listing pictures are served from.", "STORAGE_PUBLIC_BASE_URL", true),
+            SettingDef.url("frankfurter.base-url", "Exchange rate service address", "Addresses", "Where exchange rates are fetched.", "FRANKFURTER_BASE_URL", true),
+            SettingDef.text("cors.allowed-origins", "Allowed web origins", "Addresses", "Websites that may call this service, separated by commas.", "CORS_ALLOWED_ORIGINS", true),
+            SettingDef.text("email.support", "Support email", "Addresses", "Shown to people who need help.", "SUPPORT_EMAIL", true),
+            SettingDef.flag("escrow.enabled", "Hold booking money in escrow", "Bookings", "Keep a booking payment safe until the stay is completed.", "ESCROW_ENABLED", true),
+            SettingDef.number("escrow.release-delay-hours", "Escrow release delay (hours)", "Bookings", "How long after check out the money is released.", "ESCROW_RELEASE_DELAY_HOURS", true),
             SettingDef.feature("feature.bookings", "Bookings", "Guests can make new bookings."),
             SettingDef.feature("feature.listing-posting", "New listings", "Owners can post new listings.")
     );
