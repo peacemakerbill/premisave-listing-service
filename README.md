@@ -849,3 +849,37 @@ Spring Boot microservice · Java real estate backend · property listing API Jav
 <p align="center">
   <sub>Made in Nairobi, Kenya · <a href="https://github.com/peacemakerbill">@peacemakerbill</a></sub>
 </p>
+
+## Admin settings
+
+Administrators can change this service's addresses and limits, and switch its features on and off, from the app (Settings, then Services and environment) instead of editing `.env`. A value saved there is stored in the `runtime_settings` collection of this service's database and **wins over `.env`** until it is reset. Reset removes the saved value and `.env` applies again.
+
+| What | How |
+| --- | --- |
+| List the settings | `GET /admin/settings` (admin only) |
+| Change one | `PUT /admin/settings/{key}` with `{"value": "..."}` |
+| Back to `.env` | `DELETE /admin/settings/{key}` |
+
+How a change reaches the running service:
+
+- **Feature switches** apply at once. The request filter reads them on every request and answers `503` with `code: FEATURE_DISABLED` and a message the app shows.
+- **Settings marked live** apply at once where the service binds them with `@ConfigurationProperties` and Spring Cloud is on the classpath (the services other than auth). Anything else applies after the service restarts. The app marks those rows "Restart needed" until then.
+- Saved values are read from the database **before any bean is built** (`RuntimeSettingsBootListener`), so after a restart every `@Value` and configuration class sees them. If the database cannot be read at start up the service starts with its `.env` values.
+
+Passwords, secrets, API keys and database addresses are deliberately **not** settings. They stay in `.env` or the deployment's secret store.
+
+### Settings in this service
+
+| Setting | Key | `.env` variable | Applies |
+| --- | --- | --- | --- |
+| Auth service address | `auth.service.url` | `AUTH_SERVICE_URL` | after restart |
+| Wallet service address | `wallet.service.url` | `WALLET_SERVICE_URL` | after restart |
+| Web app address | `frontend.url` | `FRONTEND_URL` | after restart |
+| Public file address | `storage.public-base-url` | `STORAGE_PUBLIC_BASE_URL` | after restart |
+| Exchange rate service address | `frankfurter.base-url` | `FRANKFURTER_BASE_URL` | after restart |
+| Allowed web origins | `cors.allowed-origins` | `CORS_ALLOWED_ORIGINS` | after restart |
+| Support email | `email.support` | `SUPPORT_EMAIL` | after restart |
+| Hold booking money in escrow | `escrow.enabled` | `ESCROW_ENABLED` | after restart |
+| Escrow release delay (hours) | `escrow.release-delay-hours` | `ESCROW_RELEASE_DELAY_HOURS` | after restart |
+| Bookings (feature switch) | `feature.bookings` | none, on unless switched off | at once |
+| New listings (feature switch) | `feature.listing-posting` | none, on unless switched off | at once |

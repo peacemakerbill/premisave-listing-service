@@ -1,5 +1,6 @@
 package com.premisave.listing;
 
+import com.premisave.listing.settings.RuntimeSettingsBootListener;
 import io.github.cdimascio.dotenv.Dotenv;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
@@ -35,6 +36,12 @@ public class PremisaveListingServiceApplication {
             TimeZone.setDefault(TimeZone.getTimeZone(ZoneId.of(zone.trim())));
         }
 
-        SpringApplication.run(PremisaveListingServiceApplication.class, args);
+        SpringApplication application = new SpringApplication(PremisaveListingServiceApplication.class);
+
+        // Puts the settings saved from the admin screens in front of .env before any bean is built.
+
+        application.addListeners(new RuntimeSettingsBootListener());
+
+        application.run(args);
     }
 }
