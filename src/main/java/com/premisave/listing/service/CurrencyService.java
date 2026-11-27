@@ -3,10 +3,10 @@ package com.premisave.listing.service;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.data.redis.core.StringRedisTemplate;
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClient;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -51,7 +51,7 @@ import java.util.Set;
 @RequiredArgsConstructor
 public class CurrencyService {
 
-    private final RestTemplate restTemplate;
+    private final RestClient restClient;
     private final StringRedisTemplate redisTemplate;
 
     @Value("${frankfurter.base-url:https://api.frankfurter.dev}")
@@ -188,14 +188,14 @@ public class CurrencyService {
      * currency, e.g.:
      *   [{"date":"2026-06-19","base":"USD","quote":"KES","rate":129.4}, ...]
      */
-    @SuppressWarnings({ "unchecked", "rawtypes" })
     public void refreshRates() {
         String url = baseUrl + "/v2/rates?base=" + BASE_CURRENCY;
 
         try {
-            ResponseEntity<List> response = restTemplate.getForEntity(url, List.class);
-
-            List<Map<String, Object>> body = response.getBody();
+            List<Map<String, Object>> body = restClient.get()
+                    .uri(url)
+                    .retrieve()
+                    .body(new ParameterizedTypeReference<List<Map<String, Object>>>() {});
             if (body == null || body.isEmpty()) {
                 log.error("Frankfurter returned an empty rates list for base={}", BASE_CURRENCY);
                 return;

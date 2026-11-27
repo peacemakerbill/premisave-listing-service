@@ -1,35 +1,32 @@
 package com.premisave.listing.config;
 
-import org.springframework.boot.restclient.RestTemplateBuilder;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
+import org.springframework.web.client.RestClient;
 
+import java.net.http.HttpClient;
 import java.time.Duration;
 
 /**
  * General-purpose HTTP client configuration.
  *
- * Replaces the old MpesaConfig. M-Pesa integration has moved entirely to
- * wallet-service, but CurrencyService (Frankfurter calls) still needs a
- * RestTemplate bean — it now lives here, with explicit connect/read
- * timeouts instead of the previous unbounded default RestTemplate, which
- * could otherwise hold a request thread indefinitely on a slow upstream.
+ * CurrencyService (Frankfurter calls) needs an HTTP client. It uses RestClient, the current Spring client, because
+ * RestTemplate and RestTemplateBuilder are deprecated. The client has explicit connect and read timeouts, so a slow
+ * upstream cannot hold a request thread indefinitely.
  *
- * RestTemplateBuilder's import changed for Spring Boot 4: it moved from
- * org.springframework.boot.web.client to org.springframework.boot.restclient,
- * and its auto-configuration now lives in a separate starter
- * (spring-boot-starter-restclient) rather than being pulled in
- * automatically — see pom.xml.
+ * RestClient.Builder is provided by spring-boot-starter-restclient, see pom.xml.
  */
 @Configuration
 public class HttpClientConfig {
 
     @Bean
-    RestTemplate restTemplate(RestTemplateBuilder builder) {
-        return builder
+    RestClient restClient(RestClient.Builder builder) {
+        HttpClient httpClient = HttpClient.newBuilder()
                 .connectTimeout(Duration.ofSeconds(5))
-                .readTimeout(Duration.ofSeconds(10))
                 .build();
+        JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(httpClient);
+        requestFactory.setReadTimeout(Duration.ofSeconds(10));
+        return builder.requestFactory(requestFactory).build();
     }
 }
