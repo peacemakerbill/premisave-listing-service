@@ -735,8 +735,15 @@ public class ListingService {
 
         Query mongoQuery = buildListingQuery(city, minPrice, maxPrice, query);
         mongoQuery.addCriteria(Criteria.where("ownerId").is(ownerId));
-        if (statusFilter != null) {
+        // A deleted listing is invisible to its owner too.
+        mongoQuery.addCriteria(Criteria.where("deleted").ne(true));
+        // Archiving sets the archived flag and leaves the review status alone, so the Archived filter reads the flag, and
+        // every other filter leaves archived listings out. Otherwise an archived listing is nowhere on the Archived tab.
+        if (statusFilter == ListingStatus.ARCHIVED) {
+            mongoQuery.addCriteria(Criteria.where("archived").is(true));
+        } else if (statusFilter != null) {
             mongoQuery.addCriteria(Criteria.where("status").is(statusFilter));
+            mongoQuery.addCriteria(Criteria.where("archived").ne(true));
         }
 
         List<Object> rawListings = findAcrossCategories(category, mongoQuery);
@@ -762,7 +769,8 @@ public class ListingService {
         resp.setTitle(listing.getTitle());
         resp.setDescription(listing.getDescription());
         resp.setCategory(listing.getCategory());
-        resp.setStatus(listing.getStatus());
+        // An archived listing shows as archived, so the app offers Restore instead of Archive.
+        resp.setStatus(listing.isArchived() ? ListingStatus.ARCHIVED : listing.getStatus());
         resp.setPrice(listing.getPrice());
         resp.setPriceUnit(listing.getPriceUnit());
         if (listing instanceof ShortTermRental st) {
