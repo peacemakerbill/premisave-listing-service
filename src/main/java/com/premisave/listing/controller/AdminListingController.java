@@ -12,6 +12,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 @RestController
@@ -28,18 +29,31 @@ public class AdminListingController {
     /** The marketplace settings, including whether new listings need an admin's review. */
     @GetMapping("/settings")
     @PreAuthorize("hasAnyRole('ADMIN', 'FINANCE')")
-    public ResponseEntity<ListingSettings> settings() {
-        return ResponseEntity.ok(settingsService.get());
+    public ResponseEntity<Map<String, Object>> settings() {
+        return ResponseEntity.ok(settingsView(settingsService.get()));
     }
 
     /** Turns the review of new listings on or off. Body: { "reviewRequired": true }. */
     @PutMapping("/settings")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<ListingSettings> updateSettings(
+    public ResponseEntity<Map<String, Object>> updateSettings(
             @RequestBody Map<String, Object> body,
             @RequestHeader("Authorization") String authorization) {
-        boolean required = Boolean.parseBoolean(String.valueOf(body.get("reviewRequired")));
-        return ResponseEntity.ok(settingsService.setReviewRequired(required, jwtUtil.extractUserId(authorization)));
+        Object value = body == null ? null : body.get("reviewRequired");
+        if (value == null) {
+            throw new IllegalArgumentException("Say whether review is required: reviewRequired must be true or false.");
+        }
+        boolean required = value instanceof Boolean flag ? flag : Boolean.parseBoolean(String.valueOf(value).trim());
+        return ResponseEntity.ok(settingsView(settingsService.setReviewRequired(required, jwtUtil.extractUserId(authorization))));
+    }
+
+    /** The settings as plain values, with the time as text, so the answer never depends on how dates are written as JSON. */
+    private static Map<String, Object> settingsView(ListingSettings settings) {
+        Map<String, Object> view = new LinkedHashMap<>();
+        view.put("reviewRequired", settings.isReviewRequired());
+        view.put("updatedBy", settings.getUpdatedBy());
+        view.put("updatedAt", settings.getUpdatedAt() == null ? null : settings.getUpdatedAt().toString());
+        return view;
     }
 
     // ====================== READ ======================
