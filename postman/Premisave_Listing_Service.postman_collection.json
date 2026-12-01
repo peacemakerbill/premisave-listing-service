@@ -1,0 +1,3383 @@
+{
+  "info": {
+    "_postman_id": "36532bcc-9c09-4148-a27e-d9e5e8c1ae39",
+    "name": "Premisave Listing Service",
+    "description": "# Premisave Listing Service\n\nProperty listings, search, bookings, interests, promotions and moderation.\n\n## Quick start\n\n1. Import this collection and **Premisave Listing Local**, then select that environment.\n2. The service answers on `{{base_url_listing}}` (default `http://localhost:8082`).\n3. Fill in `email` and `password`, then run **00 Sign in > Sign in (email and password)**. The script saves `token`, and every request uses it.\n   The accounts live in the auth service, so `base_url` must point at it (default `http://localhost:8080`).\n   Admin and staff requests use `admin_token`, `finance_token`, `operations_token` or `support_token`. Run **Sign in by role** first.\n\nRequests added by `tool/postman_sync.py` list the controller access rule in their description.\nRun `python3 tool/postman_sync.py` (in the AI service repository) to add the requests of new endpoints.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "00 Sign in",
+      "description": "The accounts live in the auth service. Sign in here once: the script saves the token every other request uses.",
+      "item": [
+        {
+          "name": "Sign in by role",
+          "item": [
+            {
+              "name": "Sign in as admin",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "packages": {},
+                    "requests": {},
+                    "exec": [
+                      "pm.test('Signed in (200)', function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "let body = {};",
+                      "try { body = pm.response.json(); } catch (e) { /* not JSON */ }",
+                      "const store = (pm.environment.name ? pm.environment : pm.collectionVariables);",
+                      "",
+                      "pm.test('Access token is returned', function () {",
+                      "    pm.expect(body.token).to.be.a('string').and.not.empty;",
+                      "});",
+                      "pm.test('The account has the ADMIN role', function () {",
+                      "    pm.expect(body.role).to.eql('ADMIN');",
+                      "});",
+                      "",
+                      "if (body.token) { store.set('admin_token', body.token); }",
+                      "if (body.refreshToken) { store.set('admin_refresh_token', body.refreshToken); }",
+                      "if (body.role && body.role !== 'ADMIN') {",
+                      "    console.warn('admin_email belongs to a ' + body.role + ' account, not ADMIN.');",
+                      "}"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"email\": \"{{admin_email}}\",\n    \"password\": \"{{admin_password}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{base_url}}/auth/signin",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "auth",
+                    "signin"
+                  ]
+                },
+                "description": "Signs in as an administrator and saves `admin_token` and `admin_refresh_token`. The default `token` is not touched, so you can stay signed in as a normal user while the admin endpoints use `{{admin_token}}`.\n\n**Auth:** None (public endpoint)\n\n**Body**\n\n| Field | Description |\n|---|---|\n| email | `{{admin_email}}` |\n| password | `{{admin_password}}` |\n\n**Responses**\n\n| Status | Meaning |\n|---|---|\n| 200 | `token`, `role`, `refreshToken`, `expiresIn` (seconds); `deviceToken` for native apps |\n| 401 | `Invalid email or password.` The same message for a wrong password and an unknown email |\n| 403 | Correct password but the account is unverified or deactivated |\n| 429 | Temporarily locked after repeated failures. Lock time grows with repeated locks |\n\nSet the email and password of an account that already has this role in the environment first. The first administrator is created from `INITIAL_ADMIN_EMAILS` (invitation email, then **Accept admin invitation**) or listed in `AUTO_ADMIN_EMAILS`. The new-device alert may email that account the first time."
+              },
+              "response": []
+            },
+            {
+              "name": "Sign in as operations",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "packages": {},
+                    "requests": {},
+                    "exec": [
+                      "pm.test('Signed in (200)', function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "let body = {};",
+                      "try { body = pm.response.json(); } catch (e) { /* not JSON */ }",
+                      "const store = (pm.environment.name ? pm.environment : pm.collectionVariables);",
+                      "",
+                      "pm.test('Access token is returned', function () {",
+                      "    pm.expect(body.token).to.be.a('string').and.not.empty;",
+                      "});",
+                      "pm.test('The account has the OPERATIONS role', function () {",
+                      "    pm.expect(body.role).to.eql('OPERATIONS');",
+                      "});",
+                      "",
+                      "if (body.token) { store.set('operations_token', body.token); }",
+                      "if (body.refreshToken) { store.set('operations_refresh_token', body.refreshToken); }",
+                      "if (body.role && body.role !== 'OPERATIONS') {",
+                      "    console.warn('operations_email belongs to a ' + body.role + ' account, not OPERATIONS.');",
+                      "}"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"email\": \"{{operations_email}}\",\n    \"password\": \"{{operations_password}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{base_url}}/auth/signin",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "auth",
+                    "signin"
+                  ]
+                },
+                "description": "Signs in as an operations staff member and saves `operations_token` and `operations_refresh_token`. The default `token` is not touched, so you can stay signed in as a normal user while the operations endpoints use `{{operations_token}}`.\n\n**Auth:** None (public endpoint)\n\n**Body**\n\n| Field | Description |\n|---|---|\n| email | `{{operations_email}}` |\n| password | `{{operations_password}}` |\n\n**Responses**\n\n| Status | Meaning |\n|---|---|\n| 200 | `token`, `role`, `refreshToken`, `expiresIn` (seconds); `deviceToken` for native apps |\n| 401 | `Invalid email or password.` The same message for a wrong password and an unknown email |\n| 403 | Correct password but the account is unverified or deactivated |\n| 429 | Temporarily locked after repeated failures. Lock time grows with repeated locks |\n\nSet the email and password of an account that already has this role in the environment first. Staff and home-owner roles are assigned by an admin with **Change user role**. The new-device alert may email that account the first time."
+              },
+              "response": []
+            },
+            {
+              "name": "Sign in as finance",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "packages": {},
+                    "requests": {},
+                    "exec": [
+                      "pm.test('Signed in (200)', function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "let body = {};",
+                      "try { body = pm.response.json(); } catch (e) { /* not JSON */ }",
+                      "const store = (pm.environment.name ? pm.environment : pm.collectionVariables);",
+                      "",
+                      "pm.test('Access token is returned', function () {",
+                      "    pm.expect(body.token).to.be.a('string').and.not.empty;",
+                      "});",
+                      "pm.test('The account has the FINANCE role', function () {",
+                      "    pm.expect(body.role).to.eql('FINANCE');",
+                      "});",
+                      "",
+                      "if (body.token) { store.set('finance_token', body.token); }",
+                      "if (body.refreshToken) { store.set('finance_refresh_token', body.refreshToken); }",
+                      "if (body.role && body.role !== 'FINANCE') {",
+                      "    console.warn('finance_email belongs to a ' + body.role + ' account, not FINANCE.');",
+                      "}"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"email\": \"{{finance_email}}\",\n    \"password\": \"{{finance_password}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{base_url}}/auth/signin",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "auth",
+                    "signin"
+                  ]
+                },
+                "description": "Signs in as a finance staff member and saves `finance_token` and `finance_refresh_token`. The default `token` is not touched, so you can stay signed in as a normal user while the finance endpoints use `{{finance_token}}`.\n\n**Auth:** None (public endpoint)\n\n**Body**\n\n| Field | Description |\n|---|---|\n| email | `{{finance_email}}` |\n| password | `{{finance_password}}` |\n\n**Responses**\n\n| Status | Meaning |\n|---|---|\n| 200 | `token`, `role`, `refreshToken`, `expiresIn` (seconds); `deviceToken` for native apps |\n| 401 | `Invalid email or password.` The same message for a wrong password and an unknown email |\n| 403 | Correct password but the account is unverified or deactivated |\n| 429 | Temporarily locked after repeated failures. Lock time grows with repeated locks |\n\nSet the email and password of an account that already has this role in the environment first. Staff and home-owner roles are assigned by an admin with **Change user role**. The new-device alert may email that account the first time."
+              },
+              "response": []
+            },
+            {
+              "name": "Sign in as support",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "packages": {},
+                    "requests": {},
+                    "exec": [
+                      "pm.test('Signed in (200)', function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "let body = {};",
+                      "try { body = pm.response.json(); } catch (e) { /* not JSON */ }",
+                      "const store = (pm.environment.name ? pm.environment : pm.collectionVariables);",
+                      "",
+                      "pm.test('Access token is returned', function () {",
+                      "    pm.expect(body.token).to.be.a('string').and.not.empty;",
+                      "});",
+                      "pm.test('The account has the SUPPORT role', function () {",
+                      "    pm.expect(body.role).to.eql('SUPPORT');",
+                      "});",
+                      "",
+                      "if (body.token) { store.set('support_token', body.token); }",
+                      "if (body.refreshToken) { store.set('support_refresh_token', body.refreshToken); }",
+                      "if (body.role && body.role !== 'SUPPORT') {",
+                      "    console.warn('support_email belongs to a ' + body.role + ' account, not SUPPORT.');",
+                      "}"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"email\": \"{{support_email}}\",\n    \"password\": \"{{support_password}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{base_url}}/auth/signin",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "auth",
+                    "signin"
+                  ]
+                },
+                "description": "Signs in as a support staff member and saves `support_token` and `support_refresh_token`. The default `token` is not touched, so you can stay signed in as a normal user while the support endpoints use `{{support_token}}`.\n\n**Auth:** None (public endpoint)\n\n**Body**\n\n| Field | Description |\n|---|---|\n| email | `{{support_email}}` |\n| password | `{{support_password}}` |\n\n**Responses**\n\n| Status | Meaning |\n|---|---|\n| 200 | `token`, `role`, `refreshToken`, `expiresIn` (seconds); `deviceToken` for native apps |\n| 401 | `Invalid email or password.` The same message for a wrong password and an unknown email |\n| 403 | Correct password but the account is unverified or deactivated |\n| 429 | Temporarily locked after repeated failures. Lock time grows with repeated locks |\n\nSet the email and password of an account that already has this role in the environment first. Staff and home-owner roles are assigned by an admin with **Change user role**. The new-device alert may email that account the first time."
+              },
+              "response": []
+            },
+            {
+              "name": "Sign in as home owner",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "packages": {},
+                    "requests": {},
+                    "exec": [
+                      "pm.test('Signed in (200)', function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "let body = {};",
+                      "try { body = pm.response.json(); } catch (e) { /* not JSON */ }",
+                      "const store = (pm.environment.name ? pm.environment : pm.collectionVariables);",
+                      "",
+                      "pm.test('Access token is returned', function () {",
+                      "    pm.expect(body.token).to.be.a('string').and.not.empty;",
+                      "});",
+                      "pm.test('The account has the HOME_OWNER role', function () {",
+                      "    pm.expect(body.role).to.eql('HOME_OWNER');",
+                      "});",
+                      "",
+                      "if (body.token) { store.set('home_owner_token', body.token); }",
+                      "if (body.refreshToken) { store.set('home_owner_refresh_token', body.refreshToken); }",
+                      "if (body.role && body.role !== 'HOME_OWNER') {",
+                      "    console.warn('home_owner_email belongs to a ' + body.role + ' account, not HOME_OWNER.');",
+                      "}"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"email\": \"{{home_owner_email}}\",\n    \"password\": \"{{home_owner_password}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{base_url}}/auth/signin",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "auth",
+                    "signin"
+                  ]
+                },
+                "description": "Signs in as a home owner and saves `home_owner_token` and `home_owner_refresh_token`. The default `token` is not touched, so you can stay signed in as a normal user while the home owner endpoints use `{{home_owner_token}}`.\n\n**Auth:** None (public endpoint)\n\n**Body**\n\n| Field | Description |\n|---|---|\n| email | `{{home_owner_email}}` |\n| password | `{{home_owner_password}}` |\n\n**Responses**\n\n| Status | Meaning |\n|---|---|\n| 200 | `token`, `role`, `refreshToken`, `expiresIn` (seconds); `deviceToken` for native apps |\n| 401 | `Invalid email or password.` The same message for a wrong password and an unknown email |\n| 403 | Correct password but the account is unverified or deactivated |\n| 429 | Temporarily locked after repeated failures. Lock time grows with repeated locks |\n\nSet the email and password of an account that already has this role in the environment first. Staff and home-owner roles are assigned by an admin with **Change user role**. The new-device alert may email that account the first time."
+              },
+              "response": []
+            },
+            {
+              "name": "Sign in as client",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "packages": {},
+                    "requests": {},
+                    "exec": [
+                      "pm.test('Signed in (200)', function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "let body = {};",
+                      "try { body = pm.response.json(); } catch (e) { /* not JSON */ }",
+                      "const store = (pm.environment.name ? pm.environment : pm.collectionVariables);",
+                      "",
+                      "pm.test('Access token is returned', function () {",
+                      "    pm.expect(body.token).to.be.a('string').and.not.empty;",
+                      "});",
+                      "pm.test('The account has the CLIENT role', function () {",
+                      "    pm.expect(body.role).to.eql('CLIENT');",
+                      "});",
+                      "",
+                      "if (body.token) { store.set('client_token', body.token); }",
+                      "if (body.refreshToken) { store.set('client_refresh_token', body.refreshToken); }",
+                      "if (body.role && body.role !== 'CLIENT') {",
+                      "    console.warn('client_email belongs to a ' + body.role + ' account, not CLIENT.');",
+                      "}"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"email\": \"{{client_email}}\",\n    \"password\": \"{{client_password}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{base_url}}/auth/signin",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "auth",
+                    "signin"
+                  ]
+                },
+                "description": "Signs in as a client and saves `client_token` and `client_refresh_token`. The default `token` is not touched, so you can stay signed in as a normal user while the client endpoints use `{{client_token}}`.\n\n**Auth:** None (public endpoint)\n\n**Body**\n\n| Field | Description |\n|---|---|\n| email | `{{client_email}}` |\n| password | `{{client_password}}` |\n\n**Responses**\n\n| Status | Meaning |\n|---|---|\n| 200 | `token`, `role`, `refreshToken`, `expiresIn` (seconds); `deviceToken` for native apps |\n| 401 | `Invalid email or password.` The same message for a wrong password and an unknown email |\n| 403 | Correct password but the account is unverified or deactivated |\n| 429 | Temporarily locked after repeated failures. Lock time grows with repeated locks |\n\nSet the email and password of an account that already has this role in the environment first. Staff and home-owner roles are assigned by an admin with **Change user role**. The new-device alert may email that account the first time."
+              },
+              "response": []
+            }
+          ],
+          "description": "One sign-in per role. Each saves its own `<role>_token`, so admin, staff, home-owner and client requests can be tried side by side. Admin and staff folders in this collection already use `{{admin_token}}`."
+        },
+        {
+          "name": "Sign in (email and password)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {},
+                "exec": [
+                  "pm.test('Signed in (200)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { /* not JSON */ }",
+                  "const store = (pm.environment.name ? pm.environment : pm.collectionVariables);",
+                  "",
+                  "function decodeJwt(t) {",
+                  "    try {",
+                  "        let p = t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');",
+                  "        while (p.length % 4) { p += '='; }",
+                  "        return JSON.parse(CryptoJS.enc.Base64.parse(p).toString(CryptoJS.enc.Utf8));",
+                  "    } catch (e) { return {}; }",
+                  "}",
+                  "",
+                  "pm.test('Access token is returned', function () {",
+                  "    pm.expect(body.token).to.be.a('string').and.not.empty;",
+                  "});",
+                  "pm.test('Role is returned', function () {",
+                  "    pm.expect(body.role).to.be.a('string');",
+                  "});",
+                  "",
+                  "if (body.token) {",
+                  "    store.set('token', body.token);",
+                  "    const claims = decodeJwt(body.token);",
+                  "    if (claims.sid) { store.set('session_id', claims.sid); }",
+                  "    if (claims.userId) { store.set('my_user_id', claims.userId); }",
+                  "    if (body.role) { store.set('my_role', body.role); }",
+                  "}",
+                  "if (body.refreshToken) { store.set('refresh_token', body.refreshToken); }",
+                  "if (body.deviceToken) { store.set('device_token', body.deviceToken); }",
+                  "if (body.expiresIn) { console.log('Access token valid for ' + body.expiresIn + ' seconds.'); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"email\": \"{{email}}\",\n    \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/auth/signin",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "signin"
+              ]
+            },
+            "description": "Signs in and opens a server-side session. Saves `token`, `refresh_token`, `session_id` and `my_user_id` into the variables for the other requests.\n\n**Auth:** None (public endpoint)\n\n**Body**\n\n| Field | Description |\n|---|---|\n| email | Account email |\n| password | Account password |\n\n**Responses**\n\n| Status | Meaning |\n|---|---|\n| 200 | `token`, `role`, `refreshToken`, `expiresIn` (seconds); `deviceToken` for native apps |\n| 401 | `Invalid email or password.` The same message for a wrong password and an unknown email |\n| 403 | Correct password but the account is unverified or deactivated |\n| 429 | Temporarily locked after repeated failures. Lock time grows with repeated locks |\n\n**What happens behind the scenes**\n\n- A new or untrusted device triggers a sign-in alert email with a 'This wasn't me' link.\n- The device is remembered by an HttpOnly cookie (`ps_did`). Postman keeps it, so repeat sign-ins from Postman look like a known device. Delete the cookie in Postman's Cookies manager to test the new-device alert.\n- A configured admin address is promoted to ADMIN here if it has not been already."
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"email\": \"{{email}}\",\n    \"password\": \"{{password}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{base_url}}/auth/signin",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "auth",
+                    "signin"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"token\": \"<access jwt>\",\n  \"role\": \"CLIENT\",\n  \"refreshToken\": \"<refresh jwt>\",\n  \"expiresIn\": 1800\n}"
+            },
+            {
+              "name": "Wrong password or unknown email",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"email\": \"{{email}}\",\n    \"password\": \"{{password}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{base_url}}/auth/signin",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "auth",
+                    "signin"
+                  ]
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"timestamp\": \"2030-01-01T10:00:00\",\n  \"status\": 401,\n  \"message\": \"Invalid email or password.\"\n}"
+            },
+            {
+              "name": "Locked after repeated failures",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"email\": \"{{email}}\",\n    \"password\": \"{{password}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{base_url}}/auth/signin",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "auth",
+                    "signin"
+                  ]
+                }
+              },
+              "status": "Too Many Requests",
+              "code": 429,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"timestamp\": \"2030-01-01T10:00:00\",\n  \"status\": 429,\n  \"message\": \"Too many sign-in attempts. Please try again in 15 minutes.\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Listings CRUD",
+      "item": [
+        {
+          "name": "Create Listing",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "request",
+                  "value": "{\n  \"title\": \"Cozy Studio in Kilimani\",\n  \"description\": \"Bright, modern studio near Yaya Centre. Perfect for a quick day-use meeting or an overnight stay.\",\n  \"category\": \"SHORT_TERM_RENTAL\",\n  \"pricePerDay\": 40,\n  \"pricePerNight\": 55,\n  \"latitude\": -1.2921,\n  \"longitude\": 36.7833,\n  \"address\": \"Argwings Kodhek Road\",\n  \"city\": \"Nairobi\",\n  \"country\": \"Kenya\",\n  \"maxGuests\": 2,\n  \"cancellationPolicy\": \"MODERATE\",\n  \"bedrooms\": 1,\n  \"bathrooms\": 1,\n  \"hasWifi\": true,\n  \"hasKitchen\": true,\n  \"amenities\": [\"Parking\", \"Backup Generator\"]\n}",
+                  "contentType": "application/json",
+                  "type": "text"
+                },
+                {
+                  "key": "files",
+                  "value": "",
+                  "contentType": "",
+                  "type": "file"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url_listing}}/listings",
+              "host": [
+                "{{base_url_listing}}"
+              ],
+              "path": [
+                "listings"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Listing",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "request",
+                  "value": "{\n  \"title\": \"Updated Luxury Apartment\",\n  \"description\": \"New description...\",\n  \"price\": 9500,\n  \"city\": \"Nairobi\"\n}",
+                  "contentType": "application/json",
+                  "type": "text"
+                },
+                {
+                  "key": "files",
+                  "type": "file",
+                  "src": [],
+                  "disabled": true
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url_listing}}/listings/{{listing_id}}",
+              "host": [
+                "{{base_url_listing}}"
+              ],
+              "path": [
+                "listings",
+                "{{listing_id}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Archive Listing",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url_listing}}/listings/{{listing_id}}/archive",
+              "host": [
+                "{{base_url_listing}}"
+              ],
+              "path": [
+                "listings",
+                "{{listing_id}}",
+                "archive"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Unarchive Listing",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url_listing}}/listings/{{listing_id}}/unarchive",
+              "host": [
+                "{{base_url_listing}}"
+              ],
+              "path": [
+                "listings",
+                "{{listing_id}}",
+                "unarchive"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Listing",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url_listing}}/listings/{{listing_id}}",
+              "host": [
+                "{{base_url_listing}}"
+              ],
+              "path": [
+                "listings",
+                "{{listing_id}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Upload Images",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "files",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url_listing}}/listings/upload-images",
+              "host": [
+                "{{base_url_listing}}"
+              ],
+              "path": [
+                "listings",
+                "upload-images"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Listing by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url_listing}}/listings/{{listing_id}}",
+              "host": [
+                "{{base_url_listing}}"
+              ],
+              "path": [
+                "listings",
+                "{{listing_id}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Short Term Rentals",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url_listing}}/listings/short-term?city=Nairobi",
+              "host": [
+                "{{base_url_listing}}"
+              ],
+              "path": [
+                "listings",
+                "short-term"
+              ],
+              "query": [
+                {
+                  "key": "city",
+                  "value": "Nairobi"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get My Listings",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url_listing}}/listings/me",
+              "host": [
+                "{{base_url_listing}}"
+              ],
+              "path": [
+                "listings",
+                "me"
+              ],
+              "query": [
+                {
+                  "key": "category",
+                  "value": "SHORT_TERM_RENTAL",
+                  "disabled": true
+                },
+                {
+                  "key": "city",
+                  "value": "Nairobi",
+                  "disabled": true
+                },
+                {
+                  "key": "minPrice",
+                  "value": "3000",
+                  "disabled": true
+                },
+                {
+                  "key": "maxPrice",
+                  "value": "100000000",
+                  "disabled": true
+                },
+                {
+                  "key": "query",
+                  "value": "furnished",
+                  "disabled": true
+                },
+                {
+                  "key": "status",
+                  "value": "ACTIVE",
+                  "disabled": true
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Listings by Owner",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url_listing}}/listings/owner/{{owner_id}}",
+              "host": [
+                "{{base_url_listing}}"
+              ],
+              "path": [
+                "listings",
+                "owner",
+                "{{owner_id}}"
+              ],
+              "query": [
+                {
+                  "key": "category",
+                  "value": "SHORT_TERM_RENTAL",
+                  "disabled": true
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Search Listings",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url_listing}}/listings/search",
+              "host": [
+                "{{base_url_listing}}"
+              ],
+              "path": [
+                "listings",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "query",
+                  "value": "luxury",
+                  "disabled": true
+                },
+                {
+                  "key": "city",
+                  "value": "Nairobi",
+                  "disabled": true
+                },
+                {
+                  "key": "minPrice",
+                  "value": "5000",
+                  "disabled": true
+                },
+                {
+                  "key": "maxPrice",
+                  "value": "15000",
+                  "disabled": true
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get promotions rate",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url_listing}}/listings/promotions/rate",
+              "host": [
+                "{{base_url_listing}}"
+              ],
+              "path": [
+                "listings",
+                "promotions",
+                "rate"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{home_owner_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "`GET /listings/promotions/rate`\n\nPaginated — previously returned every promotion a user ever had in one unbounded response.\n\nAccess: `hasRole('HOME_OWNER')`.\n\nAdded by `tool/postman_sync.py` from the controller. Edit it freely: it is not changed again."
+          },
+          "response": []
+        }
+      ],
+      "description": "| Request | Method | Path | Auth |\n|---|---|---|---|\n| Create Listing | POST | `/listings` | Bearer token |\n| Update Listing | PUT | `/listings/{{listing_id}}` | Bearer token |\n| Archive Listing | POST | `/listings/{{listing_id}}/archive` | Bearer token |\n| Unarchive Listing | POST | `/listings/{{listing_id}}/unarchive` | Bearer token |\n| Delete Listing | DELETE | `/listings/{{listing_id}}` | Bearer token |\n| Upload Images | POST | `/listings/upload-images` | Bearer token |\n| Get Listing by ID | GET | `/listings/{{listing_id}}` | Bearer token |\n| Get Short Term Rentals | GET | `/listings/short-term?city=Nairobi` | Bearer token |\n| Get My Listings | GET | `/listings/me` | Bearer token |\n| Get Listings by Owner | GET | `/listings/owner/{{owner_id}}` | Bearer token |\n| Search Listings | GET | `/listings/search` | Bearer token |"
+    },
+    {
+      "name": "Listing images",
+      "item": [
+        {
+          "name": "Add images to a listing",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "files",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url_listing}}/listings/{{listing_id}}/images",
+              "host": [
+                "{{base_url_listing}}"
+              ],
+              "path": [
+                "listings",
+                "{{listing_id}}",
+                "images"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Remove an image",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url_listing}}/listings/{{listing_id}}/images/{{file_id}}",
+              "host": [
+                "{{base_url_listing}}"
+              ],
+              "path": [
+                "listings",
+                "{{listing_id}}",
+                "images",
+                "{{file_id}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Set the cover image",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fileId\": \"{{file_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url_listing}}/listings/{{listing_id}}/images/cover",
+              "host": [
+                "{{base_url_listing}}"
+              ],
+              "path": [
+                "listings",
+                "{{listing_id}}",
+                "images",
+                "cover"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Reorder images",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fileIds\": [\n    \"{{file_id}}\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url_listing}}/listings/{{listing_id}}/images/order",
+              "host": [
+                "{{base_url_listing}}"
+              ],
+              "path": [
+                "listings",
+                "{{listing_id}}",
+                "images",
+                "order"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get an image",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url_listing}}/images/{{file_id}}?size=medium",
+              "host": [
+                "{{base_url_listing}}"
+              ],
+              "path": [
+                "images",
+                "{{file_id}}"
+              ],
+              "query": [
+                {
+                  "key": "size",
+                  "value": "medium"
+                }
+              ]
+            },
+            "description": "size is thumb, medium or original (default medium). The id is the last part of an image URL on a listing."
+          },
+          "response": []
+        }
+      ],
+      "description": "| Request | Method | Path | Auth |\n|---|---|---|---|\n| Add images to a listing | POST | `/listings/{{listing_id}}/images` | Home owner token |\n| Remove an image | DELETE | `/listings/{{listing_id}}/images/{{file_id}}` | Home owner token |\n| Set the cover image | PUT | `/listings/{{listing_id}}/images/cover` | Home owner token |\n| Reorder images | PUT | `/listings/{{listing_id}}/images/order` | Home owner token |\n| Get an image | GET | `/images/{{file_id}}?size=medium` | No auth |\n\n**Token:** this folder sends `{{home_owner_token}}` (run **Sign in as home owner** first). `file_id` is the last part of an image URL on a listing. JPEG and PNG only, 10 MB per file; a listing keeps at most 20 images. Reorder needs every image id of the listing in the order you want.",
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{home_owner_token}}",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Availability",
+      "item": [
+        {
+          "name": "Get availability",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url_listing}}/listings/{{listing_id}}/availability?from=2026-11-01&to=2026-11-30",
+              "host": [
+                "{{base_url_listing}}"
+              ],
+              "path": [
+                "listings",
+                "{{listing_id}}",
+                "availability"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "2026-11-01"
+                },
+                {
+                  "key": "to",
+                  "value": "2026-11-30"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Block dates",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"from\": \"2026-12-24\",\n  \"to\": \"2026-12-27\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url_listing}}/listings/{{listing_id}}/blocked-dates",
+              "host": [
+                "{{base_url_listing}}"
+              ],
+              "path": [
+                "listings",
+                "{{listing_id}}",
+                "blocked-dates"
+              ]
+            },
+            "description": "Blocks the nights from `from` up to, but not including, `to` (same rule as a check-out date). Copy the block id from the response into block_id to remove it."
+          },
+          "response": []
+        },
+        {
+          "name": "Unblock dates",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url_listing}}/listings/{{listing_id}}/blocked-dates/{{block_id}}",
+              "host": [
+                "{{base_url_listing}}"
+              ],
+              "path": [
+                "listings",
+                "{{listing_id}}",
+                "blocked-dates",
+                "{{block_id}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ],
+      "description": "| Request | Method | Path | Auth |\n|---|---|---|---|\n| Get availability | GET | `/listings/{{listing_id}}/availability?from=2026-11-01&to=2026-11-30` | No auth |\n| Block dates | POST | `/listings/{{listing_id}}/blocked-dates` | Home owner token |\n| Unblock dates | DELETE | `/listings/{{listing_id}}/blocked-dates/{{block_id}}` | Home owner token |\n\n**Token:** this folder sends `{{home_owner_token}}` (run **Sign in as home owner** first). Availability is public. Booked nights and owner blocks both show as unavailable.",
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{home_owner_token}}",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Admin listing",
+      "item": [
+        {
+          "name": "Get All Listings",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url_listing}}/admin/listings?page=0&size=20&sort=createdAt,desc",
+              "host": [
+                "{{base_url_listing}}"
+              ],
+              "path": [
+                "admin",
+                "listings"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "20"
+                },
+                {
+                  "key": "sort",
+                  "value": "createdAt,desc"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Soft Deleted Listings",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url_listing}}/admin/listings?deleted=true&page=0&size=20&sort=createdAt,desc",
+              "host": [
+                "{{base_url_listing}}"
+              ],
+              "path": [
+                "admin",
+                "listings"
+              ],
+              "query": [
+                {
+                  "key": "deleted",
+                  "value": "true"
+                },
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "20"
+                },
+                {
+                  "key": "sort",
+                  "value": "createdAt,desc"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Archived Listings",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url_listing}}/admin/listings?archived=true",
+              "host": [
+                "{{base_url_listing}}"
+              ],
+              "path": [
+                "admin",
+                "listings"
+              ],
+              "query": [
+                {
+                  "key": "archived",
+                  "value": "true"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Listings by Status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url_listing}}/admin/listings?status=PENDING&page=0&size=20&sort=createdAt,desc",
+              "host": [
+                "{{base_url_listing}}"
+              ],
+              "path": [
+                "admin",
+                "listings"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "PENDING"
+                },
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "20"
+                },
+                {
+                  "key": "sort",
+                  "value": "createdAt,desc"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Single Listing",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url_listing}}/admin/listings/{{listing_id}}",
+              "host": [
+                "{{base_url_listing}}"
+              ],
+              "path": [
+                "admin",
+                "listings",
+                "{{listing_id}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Approve Listing",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{base_url_listing}}/admin/listings/{{listing_id}}/approve",
+              "host": [
+                "{{base_url_listing}}"
+              ],
+              "path": [
+                "admin",
+                "listings",
+                "{{listing_id}}",
+                "approve"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Reject Listing",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{base_url_listing}}/admin/listings/{{listing_id}}/reject",
+              "host": [
+                "{{base_url_listing}}"
+              ],
+              "path": [
+                "admin",
+                "listings",
+                "{{listing_id}}",
+                "reject"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Archive Listing",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{base_url_listing}}/admin/listings/{{listing_id}}/archive",
+              "host": [
+                "{{base_url_listing}}"
+              ],
+              "path": [
+                "admin",
+                "listings",
+                "{{listing_id}}",
+                "archive"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Unarchive Listing",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{base_url_listing}}/admin/listings/{{listing_id}}/unarchive",
+              "host": [
+                "{{base_url_listing}}"
+              ],
+              "path": [
+                "admin",
+                "listings",
+                "{{listing_id}}",
+                "unarchive"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Soft Delete Listing",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url_listing}}/admin/listings/{{listing_id}}",
+              "host": [
+                "{{base_url_listing}}"
+              ],
+              "path": [
+                "admin",
+                "listings",
+                "{{listing_id}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Restore Soft Deleted Listing",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{base_url_listing}}/admin/listings/{{listing_id}}/restore",
+              "host": [
+                "{{base_url_listing}}"
+              ],
+              "path": [
+                "admin",
+                "listings",
+                "{{listing_id}}",
+                "restore"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Permanent Delete Listing",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url_listing}}/admin/listings/{{listing_id}}/hard-delete",
+              "host": [
+                "{{base_url_listing}}"
+              ],
+              "path": [
+                "admin",
+                "listings",
+                "{{listing_id}}",
+                "hard-delete"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "List settings",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url_listing}}/admin/listings/settings",
+              "host": [
+                "{{base_url_listing}}"
+              ],
+              "path": [
+                "admin",
+                "listings",
+                "settings"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "`GET /admin/listings/settings`\n\nAccess: `hasAnyRole('ADMIN', 'FINANCE')`.\n\nAdded by `tool/postman_sync.py` from the controller. Edit it freely: it is not changed again."
+          },
+          "response": []
+        },
+        {
+          "name": "Update setting",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url_listing}}/admin/listings/settings",
+              "host": [
+                "{{base_url_listing}}"
+              ],
+              "path": [
+                "admin",
+                "listings",
+                "settings"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "`PUT /admin/listings/settings`\n\nAccess: `hasRole('ADMIN')`.\n\nAdded by `tool/postman_sync.py` from the controller. Edit it freely: it is not changed again."
+          },
+          "response": []
+        }
+      ],
+      "description": "| Request | Method | Path | Auth |\n|---|---|---|---|\n| Get All Listings | GET | `/admin/listings?page=0&size=20&sort=createdAt,desc` | Bearer token |\n| Get Soft Deleted Listings | GET | `/admin/listings?deleted=true&page=0&size=20&sort=createdAt,desc` | Bearer token |\n| Get Archived Listings | GET | `/admin/listings?archived=true` | Bearer token |\n| Get Listings by Status | GET | `/admin/listings?status=PENDING&page=0&size=20&sort=createdAt,desc` | Bearer token |\n| Get Single Listing | GET | `/admin/listings/{{listing_id}}` | Bearer token |\n| Approve Listing | PUT | `/admin/listings/{{listing_id}}/approve` | Bearer token |\n| Reject Listing | PUT | `/admin/listings/{{listing_id}}/reject` | Bearer token |\n| Archive Listing | PUT | `/admin/listings/{{listing_id}}/archive` | Bearer token |\n| Unarchive Listing | PUT | `/admin/listings/{{listing_id}}/unarchive` | Bearer token |\n| Soft Delete Listing | DELETE | `/admin/listings/{{listing_id}}` | Bearer token |\n| Restore Soft Deleted Listing | PUT | `/admin/listings/{{listing_id}}/restore` | Bearer token |\n| Permanent Delete Listing | DELETE | `/admin/listings/{{listing_id}}/hard-delete` | Bearer token |\n\n**Token:** this folder sends `{{admin_token}}` (run **Sign in as admin** first). Change the folder's Authorization tab to use another role's token.",
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{admin_token}}",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Location",
+      "item": [
+        {
+          "name": "Nearby Listings",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url_listing}}/locations/nearby?latitude=-1.2921&longitude=36.8219&radiusKm=10",
+              "host": [
+                "{{base_url_listing}}"
+              ],
+              "path": [
+                "locations",
+                "nearby"
+              ],
+              "query": [
+                {
+                  "key": "latitude",
+                  "value": "-1.2921"
+                },
+                {
+                  "key": "longitude",
+                  "value": "36.8219"
+                },
+                {
+                  "key": "radiusKm",
+                  "value": "10"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Search by City",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url_listing}}/locations/city?city=Nairobi",
+              "host": [
+                "{{base_url_listing}}"
+              ],
+              "path": [
+                "locations",
+                "city"
+              ],
+              "query": [
+                {
+                  "key": "city",
+                  "value": "Nairobi"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Listings in Map Bounds",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url_listing}}/locations/bounds?minLat=-1.3&maxLat=-1.2&minLng=36.7&maxLng=36.9",
+              "host": [
+                "{{base_url_listing}}"
+              ],
+              "path": [
+                "locations",
+                "bounds"
+              ],
+              "query": [
+                {
+                  "key": "minLat",
+                  "value": "-1.3"
+                },
+                {
+                  "key": "maxLat",
+                  "value": "-1.2"
+                },
+                {
+                  "key": "minLng",
+                  "value": "36.7"
+                },
+                {
+                  "key": "maxLng",
+                  "value": "36.9"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ],
+      "description": "| Request | Method | Path | Auth |\n|---|---|---|---|\n| Nearby Listings | GET | `/locations/nearby?latitude=-1.2921&longitude=36.8219&radiusKm=10` | Bearer token |\n| Search by City | GET | `/locations/city?city=Nairobi` | Bearer token |\n| Listings in Map Bounds | GET | `/locations/bounds?minLat=-1.3&maxLat=-1.2&minLng=36.7&maxLng=36.9` | Bearer token |"
+    },
+    {
+      "name": "Auth client",
+      "item": [
+        {
+          "name": "Profile",
+          "item": [
+            {
+              "name": "Get My Profile",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url_listing}}/social/profile/me",
+                  "host": [
+                    "{{base_url_listing}}"
+                  ],
+                  "path": [
+                    "social",
+                    "profile",
+                    "me"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Get Specific User Profile",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": " application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url_listing}}/social/profile/user/{{user_id}}",
+                  "host": [
+                    "{{base_url_listing}}"
+                  ],
+                  "path": [
+                    "social",
+                    "profile",
+                    "user",
+                    "{{user_id}}"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Search Users",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": " application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url_listing}}/social/profile/search?query=graham",
+                  "host": [
+                    "{{base_url_listing}}"
+                  ],
+                  "path": [
+                    "social",
+                    "profile",
+                    "search"
+                  ],
+                  "query": [
+                    {
+                      "key": "query",
+                      "value": "graham"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Get All Users",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": " application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url_listing}}/social/profile/all",
+                  "host": [
+                    "{{base_url_listing}}"
+                  ],
+                  "path": [
+                    "social",
+                    "profile",
+                    "all"
+                  ]
+                }
+              },
+              "response": []
+            }
+          ],
+          "description": "| Request | Method | Path | Auth |\n|---|---|---|---|\n| Get My Profile | GET | `/social/profile/me` | Bearer token |\n| Get Specific User Profile | GET | `/social/profile/user/{{user_id}}` | Bearer token |\n| Search Users | GET | `/social/profile/search?query=graham` | Bearer token |\n| Get All Users | GET | `/social/profile/all` | Bearer token |"
+        },
+        {
+          "name": "Profile views",
+          "item": [
+            {
+              "name": "Record Profile View",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": " application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url_listing}}/social/views/{{user_id}}",
+                  "host": [
+                    "{{base_url_listing}}"
+                  ],
+                  "path": [
+                    "social",
+                    "views",
+                    "{{user_id}}"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Who Viewed me",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url_listing}}/social/views/who-viewed-me",
+                  "host": [
+                    "{{base_url_listing}}"
+                  ],
+                  "path": [
+                    "social",
+                    "views",
+                    "who-viewed-me"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Who I Viewed",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": " application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url_listing}}/social/views/who-i-viewed",
+                  "host": [
+                    "{{base_url_listing}}"
+                  ],
+                  "path": [
+                    "social",
+                    "views",
+                    "who-i-viewed"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Get My Profile View Stats",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": " application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url_listing}}/social/views/stats",
+                  "host": [
+                    "{{base_url_listing}}"
+                  ],
+                  "path": [
+                    "social",
+                    "views",
+                    "stats"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Get Other Profile View Stats",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": " application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url_listing}}/social/views/stats/{{user_id}}",
+                  "host": [
+                    "{{base_url_listing}}"
+                  ],
+                  "path": [
+                    "social",
+                    "views",
+                    "stats",
+                    "{{user_id}}"
+                  ]
+                }
+              },
+              "response": []
+            }
+          ],
+          "description": "| Request | Method | Path | Auth |\n|---|---|---|---|\n| Record Profile View | POST | `/social/views/{{user_id}}` | Bearer token |\n| Who Viewed me | GET | `/social/views/who-viewed-me` | Bearer token |\n| Who I Viewed | GET | `/social/views/who-i-viewed` | Bearer token |\n| Get My Profile View Stats | GET | `/social/views/stats` | Bearer token |\n| Get Other Profile View Stats | GET | `/social/views/stats/{{user_id}}` | Bearer token |"
+        },
+        {
+          "name": "Social",
+          "item": [
+            {
+              "name": "Follow User",
+              "request": {
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"targetId\": \"{{user_id}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{base_url_listing}}/social/follow",
+                  "host": [
+                    "{{base_url_listing}}"
+                  ],
+                  "path": [
+                    "social",
+                    "follow"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Unfollow User",
+              "request": {
+                "method": "DELETE",
+                "header": [],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"targetId\": \"{{user_id}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{base_url_listing}}/social/unfollow/{{user_id}}",
+                  "host": [
+                    "{{base_url_listing}}"
+                  ],
+                  "path": [
+                    "social",
+                    "unfollow",
+                    "{{user_id}}"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Like User",
+              "request": {
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"targetId\": \"{{user_id}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{base_url_listing}}/social/like",
+                  "host": [
+                    "{{base_url_listing}}"
+                  ],
+                  "path": [
+                    "social",
+                    "like"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Unlike User",
+              "request": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url_listing}}/social/unlike/{{user_id}}",
+                  "host": [
+                    "{{base_url_listing}}"
+                  ],
+                  "path": [
+                    "social",
+                    "unlike",
+                    "{{user_id}}"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Create Review",
+              "request": {
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"targetId\": \"{{user_id}}\",\n  \"rating\": 5,\n  \"comment\": \"Excellent service and very professional!\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{base_url_listing}}/social/review",
+                  "host": [
+                    "{{base_url_listing}}"
+                  ],
+                  "path": [
+                    "social",
+                    "review"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Edit Review",
+              "request": {
+                "method": "PUT",
+                "header": [],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reviewId\": \"{{review_id}}\",\n  \"rating\": 4,\n  \"comment\": \"Updated review: Good but can improve response time.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{base_url_listing}}/social/review",
+                  "host": [
+                    "{{base_url_listing}}"
+                  ],
+                  "path": [
+                    "social",
+                    "review"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Delete Review",
+              "request": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url_listing}}/social/review/{{review_id}}",
+                  "host": [
+                    "{{base_url_listing}}"
+                  ],
+                  "path": [
+                    "social",
+                    "review",
+                    "{{review_id}}"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Get User reviews",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url_listing}}/social/reviews/{{user_id}}",
+                  "host": [
+                    "{{base_url_listing}}"
+                  ],
+                  "path": [
+                    "social",
+                    "reviews",
+                    "{{user_id}}"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Get User Stats",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url_listing}}/social/stats/{{user_id}}",
+                  "host": [
+                    "{{base_url_listing}}"
+                  ],
+                  "path": [
+                    "social",
+                    "stats",
+                    "{{user_id}}"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Get My Likes",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url_listing}}/social/my-likes",
+                  "host": [
+                    "{{base_url_listing}}"
+                  ],
+                  "path": [
+                    "social",
+                    "my-likes"
+                  ]
+                },
+                "description": "Get List of Users I liked"
+              },
+              "response": []
+            },
+            {
+              "name": "Get My Following",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url_listing}}/social/my-following",
+                  "host": [
+                    "{{base_url_listing}}"
+                  ],
+                  "path": [
+                    "social",
+                    "my-following"
+                  ]
+                },
+                "description": "Get List of users i am following"
+              },
+              "response": []
+            }
+          ],
+          "description": "| Request | Method | Path | Auth |\n|---|---|---|---|\n| Follow User | POST | `/social/follow` | Bearer token |\n| Unfollow User | DELETE | `/social/unfollow/{{user_id}}` | Bearer token |\n| Like User | POST | `/social/like` | Bearer token |\n| Unlike User | DELETE | `/social/unlike/{{user_id}}` | Bearer token |\n| Create Review | POST | `/social/review` | Bearer token |\n| Edit Review | PUT | `/social/review` | Bearer token |\n| Delete Review | DELETE | `/social/review/{{review_id}}` | Bearer token |\n| Get User reviews | GET | `/social/reviews/{{user_id}}` | Bearer token |\n| Get User Stats | GET | `/social/stats/{{user_id}}` | Bearer token |\n| Get My Likes | GET | `/social/my-likes` | Bearer token |\n| Get My Following | GET | `/social/my-following` | Bearer token |"
+        }
+      ]
+    },
+    {
+      "name": "Promotion",
+      "item": [
+        {
+          "name": "Promote a Listing",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {},
+                "exec": [
+                  "// Sends a fresh Idempotency-Key with every request, like a real client does for a new action.",
+                  "// To test a retry, set retry_same_key to true: the saved key is then reused and the original result comes back.",
+                  "const store = pm.environment.name ? pm.environment : pm.collectionVariables;",
+                  "const retry = pm.variables.get('retry_same_key') === 'true';",
+                  "if (!retry || !pm.variables.get('listing_idempotency_key')) {",
+                  "    store.set('listing_idempotency_key', pm.variables.replaceIn('{{$guid}}'));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": " application/json",
+                "type": "text"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{listing_idempotency_key}}",
+                "description": "A new key is generated for every send. Set retry_same_key to true to reuse the last one and see the original result returned.",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"listingId\": \"6a9b43aa9bcdfd3c583e078d\",\n  \"days\": 10\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url_listing}}/listings/promote",
+              "host": [
+                "{{base_url_listing}}"
+              ],
+              "path": [
+                "listings",
+                "promote"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Extend Promotion",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {},
+                "exec": [
+                  "// Sends a fresh Idempotency-Key with every request, like a real client does for a new action.",
+                  "// To test a retry, set retry_same_key to true: the saved key is then reused and the original result comes back.",
+                  "const store = pm.environment.name ? pm.environment : pm.collectionVariables;",
+                  "const retry = pm.variables.get('retry_same_key') === 'true';",
+                  "if (!retry || !pm.variables.get('listing_idempotency_key')) {",
+                  "    store.set('listing_idempotency_key', pm.variables.replaceIn('{{$guid}}'));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": " application/json",
+                "type": "text"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{listing_idempotency_key}}",
+                "description": "A new key is generated for every send. Set retry_same_key to true to reuse the last one and see the original result returned.",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url_listing}}/listings/{{listing_id}}/extend?days=5",
+              "host": [
+                "{{base_url_listing}}"
+              ],
+              "path": [
+                "listings",
+                "{{listing_id}}",
+                "extend"
+              ],
+              "query": [
+                {
+                  "key": "days",
+                  "value": "5"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get my Promotions",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": " application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url_listing}}/listings/promotions/my?page=0&size=20&sort=createdAt,desc",
+              "host": [
+                "{{base_url_listing}}"
+              ],
+              "path": [
+                "listings",
+                "promotions",
+                "my"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "20"
+                },
+                {
+                  "key": "sort",
+                  "value": "createdAt,desc"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ],
+      "description": "| Request | Method | Path | Auth |\n|---|---|---|---|\n| Promote a Listing | POST | `/listings/promote` | Bearer token |\n| Extend Promotion | POST | `/listings/{{listing_id}}/extend?days=5` | Bearer token |\n| Get my Promotions | GET | `/listings/promotions/my?page=0&size=20&sort=createdAt,desc` | Bearer token |"
+    },
+    {
+      "name": "Currency",
+      "item": [
+        {
+          "name": "Get All Rates",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url_listing}}/currency/rates",
+              "host": [
+                "{{base_url_listing}}"
+              ],
+              "path": [
+                "currency",
+                "rates"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Single Rate",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url_listing}}/currency/rate?to=KES",
+              "host": [
+                "{{base_url_listing}}"
+              ],
+              "path": [
+                "currency",
+                "rate"
+              ],
+              "query": [
+                {
+                  "key": "to",
+                  "value": "KES"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Convert Amount",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url_listing}}/currency/convert?amount=100&to=KES",
+              "host": [
+                "{{base_url_listing}}"
+              ],
+              "path": [
+                "currency",
+                "convert"
+              ],
+              "query": [
+                {
+                  "key": "amount",
+                  "value": "100"
+                },
+                {
+                  "key": "to",
+                  "value": "KES"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Supported Currencies",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url_listing}}/currency/supported",
+              "host": [
+                "{{base_url_listing}}"
+              ],
+              "path": [
+                "currency",
+                "supported"
+              ]
+            }
+          },
+          "response": []
+        }
+      ],
+      "description": "| Request | Method | Path | Auth |\n|---|---|---|---|\n| Get All Rates | GET | `/currency/rates` | Bearer token |\n| Get Single Rate | GET | `/currency/rate?to=KES` | Bearer token |\n| Convert Amount | GET | `/currency/convert?amount=100&to=KES` | Bearer token |\n| Get Supported Currencies | GET | `/currency/supported` | Bearer token |"
+    },
+    {
+      "name": "Bookings",
+      "item": [
+        {
+          "name": "Create Booking",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {},
+                "exec": [
+                  "// Sends a fresh Idempotency-Key with every request, like a real client does for a new action.",
+                  "// To test a retry, set retry_same_key to true: the saved key is then reused and the original result comes back.",
+                  "const store = pm.environment.name ? pm.environment : pm.collectionVariables;",
+                  "const retry = pm.variables.get('retry_same_key') === 'true';",
+                  "if (!retry || !pm.variables.get('listing_idempotency_key')) {",
+                  "    store.set('listing_idempotency_key', pm.variables.replaceIn('{{$guid}}'));",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {},
+                "exec": [
+                  "// Saves the new booking id for the cancel and quote requests.",
+                  "if (pm.response.code < 300) {",
+                  "    const j = pm.response.json();",
+                  "    if (j && j.id) {",
+                  "        (pm.environment.name ? pm.environment : pm.collectionVariables).set('booking_id', j.id);",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": " application/json",
+                "type": "text"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{listing_idempotency_key}}",
+                "description": "A new key is generated for every send. Set retry_same_key to true to reuse the last one and see the original result returned.",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"listingId\": \"6a9b43aa9bcdfd3c583e078d\",\n  \"checkIn\": \"2026-10-10T14:00:00\",\n  \"checkOut\": \"2026-10-13T11:00:00\",\n  \"priceUnit\": \"PER_NIGHT\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url_listing}}/bookings",
+              "host": [
+                "{{base_url_listing}}"
+              ],
+              "path": [
+                "bookings"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Cancel Booking",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": " application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url_listing}}/bookings/{{booking_id}}/cancel?reason=Change of plans",
+              "host": [
+                "{{base_url_listing}}"
+              ],
+              "path": [
+                "bookings",
+                "{{booking_id}}",
+                "cancel"
+              ],
+              "query": [
+                {
+                  "key": "reason",
+                  "value": "Change of plans"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get cancellation quote",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url_listing}}/bookings/{{booking_id}}/cancellation-quote",
+              "host": [
+                "{{base_url_listing}}"
+              ],
+              "path": [
+                "bookings",
+                "{{booking_id}}",
+                "cancellation-quote"
+              ]
+            },
+            "description": "What cancelling this booking would refund right now for the caller (tenant or owner). Changes nothing."
+          },
+          "response": []
+        },
+        {
+          "name": "Get My Bookings (as tenant)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": " application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url_listing}}/bookings/me?status=CONFIRMED&page=0&size=20&sort=createdAt,desc",
+              "host": [
+                "{{base_url_listing}}"
+              ],
+              "path": [
+                "bookings",
+                "me"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "CONFIRMED"
+                },
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "20"
+                },
+                {
+                  "key": "sort",
+                  "value": "createdAt,desc"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Received Bookings (as owner)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": " application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url_listing}}/bookings/received?status=CANCELLED&page=0&size=20",
+              "host": [
+                "{{base_url_listing}}"
+              ],
+              "path": [
+                "bookings",
+                "received"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "CANCELLED"
+                },
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "20"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ],
+      "description": "| Request | Method | Path | Auth |\n|---|---|---|---|\n| Create Booking | POST | `/bookings` | Bearer token |\n| Cancel Booking | POST | `/bookings/{{booking_id}}/cancel?reason=Change of plans` | Bearer token |\n| Get cancellation quote | GET | `/bookings/{{booking_id}}/cancellation-quote` | Bearer token |\n| Get My Bookings (as tenant) | GET | `/bookings/me?status=CONFIRMED&page=0&size=20&sort=createdAt,desc` | Bearer token |\n| Get Received Bookings (as owner) | GET | `/bookings/received?status=CANCELLED&page=0&size=20` | Bearer token |\n\n**Escrow:** with `ESCROW_ENABLED=true` the payment is held by wallet-service and the response includes `fundingAmount` (price plus wallet fee). With escrow off the tenant pays the owner directly. A cancellation refunds the price under the listing's cancellation policy; the wallet fee is not refunded.\n\n**Retries:** Create Booking, Promote a Listing and Extend Promotion send an `Idempotency-Key` header, a new one on every send. To test a retry, set `retry_same_key` to `true` in the environment and send again: the original booking comes back instead of a second charge. Set it back to blank afterwards."
+    },
+    {
+      "name": "Admin bookings",
+      "item": [
+        {
+          "name": "List bookings needing review",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url_listing}}/admin/bookings/needs-review?page=0&size=20",
+              "host": [
+                "{{base_url_listing}}"
+              ],
+              "path": [
+                "admin",
+                "bookings",
+                "needs-review"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "20"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Re-queue a failed payout",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url_listing}}/admin/bookings/{{booking_id}}/retry-payout",
+              "host": [
+                "{{base_url_listing}}"
+              ],
+              "path": [
+                "admin",
+                "bookings",
+                "{{booking_id}}",
+                "retry-payout"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Resolve an unconfirmed payment",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url_listing}}/admin/bookings/{{booking_id}}/resolve-payment?paid=true",
+              "host": [
+                "{{base_url_listing}}"
+              ],
+              "path": [
+                "admin",
+                "bookings",
+                "{{booking_id}}",
+                "resolve-payment"
+              ],
+              "query": [
+                {
+                  "key": "paid",
+                  "value": "true"
+                }
+              ]
+            },
+            "description": "Use after checking the wallet history for the booking reference (booking-ID). paid=true confirms the booking, paid=false fails it and frees the nights."
+          },
+          "response": []
+        }
+      ],
+      "description": "| Request | Method | Path | Auth |\n|---|---|---|---|\n| List bookings needing review | GET | `/admin/bookings/needs-review?page=0&size=20` | Admin token |\n| Re-queue a failed payout | POST | `/admin/bookings/{{booking_id}}/retry-payout` | Admin token |\n| Resolve an unconfirmed payment | POST | `/admin/bookings/{{booking_id}}/resolve-payment?paid=true` | Admin token |\n\n**Token:** this folder sends `{{admin_token}}` (run **Sign in as admin** first). Allowed for the ADMIN and FINANCE roles. Use it for bookings whose payment or escrow payout the automatic jobs gave up on.",
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{admin_token}}",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Interests",
+      "item": [
+        {
+          "name": "Express Interest",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": " application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"listingId\": \"{{listing_id}}\",\n  \"message\": \"Looking to move in next month, is it still available?\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url_listing}}/interests",
+              "host": [
+                "{{base_url_listing}}"
+              ],
+              "path": [
+                "interests"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Cancel Interest",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": " application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url_listing}}/interests/{{interest_id}}",
+              "host": [
+                "{{base_url_listing}}"
+              ],
+              "path": [
+                "interests",
+                "{{interest_id}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get My Interests",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": " application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url_listing}}/interests/me?page=0&size=20",
+              "host": [
+                "{{base_url_listing}}"
+              ],
+              "path": [
+                "interests",
+                "me"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "20"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Received Interests (leads on my listings)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": " application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url_listing}}/interests/received?page=0&size=20",
+              "host": [
+                "{{base_url_listing}}"
+              ],
+              "path": [
+                "interests",
+                "received"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "20"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ],
+      "description": "| Request | Method | Path | Auth |\n|---|---|---|---|\n| Express Interest | POST | `/interests` | Bearer token |\n| Cancel Interest | DELETE | `/interests/{{interest_id}}` | Bearer token |\n| Get My Interests | GET | `/interests/me?page=0&size=20` | Bearer token |\n| Get Received Interests (leads on my listings) | GET | `/interests/received?page=0&size=20` | Bearer token |"
+    },
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url_listing}}/system/health",
+              "host": [
+                "{{base_url_listing}}"
+              ],
+              "path": [
+                "system",
+                "health"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Health Details",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url_listing}}/system/health/details",
+              "host": [
+                "{{base_url_listing}}"
+              ],
+              "path": [
+                "system",
+                "health",
+                "details"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Test Token",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url_listing}}/system/test-token",
+              "host": [
+                "{{base_url_listing}}"
+              ],
+              "path": [
+                "system",
+                "test-token"
+              ]
+            }
+          },
+          "response": []
+        }
+      ],
+      "description": "| Request | Method | Path | Auth |\n|---|---|---|---|\n| Health Check | GET | `/system/health` | Bearer token |\n| Health Details | GET | `/system/health/details` | Bearer token |\n| Test Token | GET | `/system/test-token` | Bearer token |"
+    },
+    {
+      "name": "More endpoints",
+      "item": [
+        {
+          "name": "Admin settings",
+          "item": [
+            {
+              "name": "List settings",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url_listing}}/admin/settings",
+                  "host": [
+                    "{{base_url_listing}}"
+                  ],
+                  "path": [
+                    "admin",
+                    "settings"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{admin_token}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "description": "`GET /admin/settings`\n\nAdded by `tool/postman_sync.py` from the controller. Edit it freely: it is not changed again."
+              },
+              "response": []
+            },
+            {
+              "name": "Delete setting",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url_listing}}/admin/settings/{{setting_key}}",
+                  "host": [
+                    "{{base_url_listing}}"
+                  ],
+                  "path": [
+                    "admin",
+                    "settings",
+                    "{{setting_key}}"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{admin_token}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "description": "`DELETE /admin/settings/{key}`\n\nAdded by `tool/postman_sync.py` from the controller. Edit it freely: it is not changed again."
+              },
+              "response": []
+            },
+            {
+              "name": "Update setting",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url_listing}}/admin/settings/{{setting_key}}",
+                  "host": [
+                    "{{base_url_listing}}"
+                  ],
+                  "path": [
+                    "admin",
+                    "settings",
+                    "{{setting_key}}"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{admin_token}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "description": "`PUT /admin/settings/{key}`\n\nAdded by `tool/postman_sync.py` from the controller. Edit it freely: it is not changed again."
+              },
+              "response": []
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "packages": {},
+        "requests": {},
+        "exec": [
+          "// Keeps the access tokens fresh. When access tokens are short-lived (SECURITY_ACCESS_TOKEN_MINUTES),",
+          "// this renews each saved token (the default one and the admin / home_owner / operations / finance /",
+          "// support / client ones) with its refresh token shortly before it expires.",
+          "// Requests that do not use a token (no auth) and the sign-in calls themselves are skipped.",
+          "(function () {",
+          "    const auth = pm.request.auth;",
+          "    if (auth && auth.type === 'noauth') { return; }",
+          "    const path = pm.request.url.getPath();",
+          "    const skip = ['/auth/signin', '/auth/signup', '/auth/refresh', '/auth/google', '/auth/facebook', '/auth/github'];",
+          "    if (skip.some(p => path.indexOf(p) === 0)) { return; }",
+          "",
+          "    const base = pm.variables.get('base_url');",
+          "    if (!base) { return; }",
+          "    const store = (pm.environment.name ? pm.environment : pm.collectionVariables);",
+          "    const now = Math.floor(Date.now() / 1000);",
+          "",
+          "    function decodeJwt(t) {",
+          "        try {",
+          "            let p = t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');",
+          "            while (p.length % 4) { p += '='; }",
+          "            return JSON.parse(CryptoJS.enc.Base64.parse(p).toString(CryptoJS.enc.Utf8));",
+          "        } catch (e) { return {}; }",
+          "    }",
+          "",
+          "    [\"\", \"admin_\", \"home_owner_\", \"operations_\", \"finance_\", \"support_\", \"client_\"].forEach(function (prefix) {",
+          "        const token = pm.variables.get(prefix + 'token');",
+          "        const refresh = pm.variables.get(prefix + 'refresh_token');",
+          "        if (!token || !refresh) { return; }",
+          "        const exp = decodeJwt(token).exp;",
+          "        if (!exp || exp - now > 60) { return; }",
+          "",
+          "        pm.sendRequest({",
+          "            url: base + '/auth/refresh',",
+          "            method: 'POST',",
+          "            header: { 'Content-Type': 'application/json' },",
+          "            body: { mode: 'raw', raw: JSON.stringify({ refreshToken: refresh }) }",
+          "        }, function (err, res) {",
+          "            if (err || res.code !== 200) {",
+          "                console.warn('Could not renew ' + prefix + 'token. Sign in again.');",
+          "                store.set(prefix + 'refresh_token', '');",
+          "                return;",
+          "            }",
+          "            const j = res.json();",
+          "            store.set(prefix + 'token', j.token);",
+          "            if (j.refreshToken) { store.set(prefix + 'refresh_token', j.refreshToken); }",
+          "            console.log('Renewed ' + prefix + 'token.');",
+          "        });",
+          "    });",
+          "})();"
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "packages": {},
+        "requests": {},
+        "exec": [
+          "// Checks that apply to every request. Request-level scripts add their own checks.",
+          "pm.test('No server error (status below 500)', function () {",
+          "    pm.expect(pm.response.code).to.be.below(500);",
+          "});",
+          "",
+          "pm.test('Responds within 5 seconds', function () {",
+          "    pm.expect(pm.response.responseTime).to.be.below(5000);",
+          "});",
+          "",
+          "if (pm.response.code === 401) {",
+          "    console.warn('401 Unauthorized: the token is missing, expired or its session was ended. Run \"Sign in\" again.');",
+          "}",
+          "if (pm.response.code === 403) {",
+          "    console.warn('403 Forbidden: this account does not have the role this endpoint needs.');",
+          "}"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "admin_email",
+      "value": "admin@example.com",
+      "type": "string"
+    },
+    {
+      "key": "admin_password",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "base_url",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "admin_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "operations_email",
+      "value": "operations@example.com",
+      "type": "string"
+    },
+    {
+      "key": "operations_password",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "operations_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "finance_email",
+      "value": "finance@example.com",
+      "type": "string"
+    },
+    {
+      "key": "finance_password",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "finance_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "support_email",
+      "value": "support@example.com",
+      "type": "string"
+    },
+    {
+      "key": "support_password",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "support_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "home_owner_email",
+      "value": "homeowner@example.com",
+      "type": "string"
+    },
+    {
+      "key": "home_owner_password",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "home_owner_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "client_email",
+      "value": "client@example.com",
+      "type": "string"
+    },
+    {
+      "key": "client_password",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "client_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "email",
+      "value": "your-email@example.com",
+      "type": "string"
+    },
+    {
+      "key": "password",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "base_url_listing",
+      "value": "http://localhost:8082",
+      "type": "string"
+    },
+    {
+      "key": "listing_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "owner_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "file_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "block_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "user_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "review_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "listing_idempotency_key",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "booking_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "interest_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "setting_key",
+      "value": "",
+      "type": "string"
+    }
+  ]
+}
