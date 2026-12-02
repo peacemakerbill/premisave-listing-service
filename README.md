@@ -796,6 +796,16 @@ Real, currently-known gaps and follow-ups, not commitments:
 - [ ] Geospatial (2dsphere) indexing for location-based search, replacing the current bounding-box approximation
 - [ ] Full Jackson 3 migration, retiring the `spring-boot-jackson2` compatibility module (Spring's own stated stop-gap)
 
+<!-- deploy-kit:begin -->
+## Deploy
+
+Runs the same way on Coolify (self hosted), Docker Compose, Render, Heroku, Fly.io and Railway. The step by step guide is [deploy/README.md](deploy/README.md); every setting is in [deploy/env/production.env.example](deploy/env/production.env.example). To run all Premisave services together on Coolify, use `deploy/platform` in the [premisave-ai-service](https://github.com/peacemakerbill/premisave-ai-service) repository.
+
+```bash
+docker compose up --build        # local
+```
+<!-- deploy-kit:end -->
+
 ## Contributing
 
 This is a proprietary service for the Premisave platform. If you have been granted access to contribute:

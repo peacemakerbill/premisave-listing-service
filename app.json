@@ -1,0 +1,49 @@
+{
+  "name": "premisave-listing-service",
+  "description": "Real estate listings, ads, interests and bookings, with escrow through the wallet service. Heroku keeps no files between restarts, so uploaded files do not last there; use Coolify, Render, Fly.io or a server for those.",
+  "repository": "https://github.com/peacemakerbill/premisave-listing-service",
+  "stack": "container",
+  "formation": {
+    "web": {
+      "quantity": 1,
+      "size": "basic"
+    }
+  },
+  "env": {
+    "MONGODB_URI": {
+      "description": "MongoDB connection string, for example from MongoDB Atlas. Use a database of its own."
+    },
+    "REDIS_HOST": {
+      "description": "Redis host. If your Redis gives one address with the password in it (Heroku, Fly.io), set SPRING_DATA_REDIS_URL to that instead."
+    },
+    "MAIL_USERNAME": {
+      "description": "The Gmail address that sends mail."
+    },
+    "MAIL_PASSWORD": {
+      "description": "A 16 character Gmail App Password."
+    },
+    "AUTH_SERVICE_URL": {
+      "description": "Public or private address of the auth service."
+    },
+    "WALLET_SERVICE_URL": {
+      "description": "Address of the wallet service."
+    },
+    "INTERNAL_SERVICE_API_KEY": {
+      "description": "The shared key for calls between services: the same value as INTERNAL_API_KEY elsewhere."
+    },
+    "JWT_SECRET": {
+      "description": "The same value as the auth service, or its tokens are refused. openssl rand -base64 32"
+    },
+    "STORAGE_PUBLIC_BASE_URL": {
+      "description": "The public address of this service, saved inside picture links."
+    },
+    "FRONTEND_URL": {
+      "description": "Address of the web app, used in email links and for CORS."
+    },
+    "STORAGE_ROOT": {
+      "description": "Where files are kept inside the container.",
+      "value": "/data/listing-images",
+      "required": false
+    }
+  }
+}
