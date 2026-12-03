@@ -6,8 +6,10 @@ package com.premisave.listing.exception;
  * GlobalExceptionHandler, the same way an unreachable auth-service or
  * wallet-service is.
  */
-@SuppressWarnings("serial")
 public class StorageUnavailableException extends RuntimeException {
+
+    private static final long serialVersionUID = 1L;
+
     public StorageUnavailableException(String message) {
         super(message);
     }

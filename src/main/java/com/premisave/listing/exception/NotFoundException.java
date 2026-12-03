@@ -6,8 +6,10 @@ package com.premisave.listing.exception;
  * 400 and previously covered every "not found" case too, misleading any
  * client relying on standard HTTP status semantics.
  */
-@SuppressWarnings("serial")
 public class NotFoundException extends RuntimeException {
+
+    private static final long serialVersionUID = 1L;
+
     public NotFoundException(String message) {
         super(message);
     }

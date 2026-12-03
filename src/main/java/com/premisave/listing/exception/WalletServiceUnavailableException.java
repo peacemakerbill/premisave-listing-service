@@ -11,8 +11,10 @@ package com.premisave.listing.exception;
  * topping up won't fix an unreachable service. Mapped to HTTP 503 by
  * GlobalExceptionHandler.
  */
-@SuppressWarnings("serial")
 public class WalletServiceUnavailableException extends RuntimeException {
+
+    private static final long serialVersionUID = 1L;
+
     public WalletServiceUnavailableException(String message) {
         super(message);
     }

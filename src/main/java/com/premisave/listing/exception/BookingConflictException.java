@@ -7,8 +7,10 @@ package com.premisave.listing.exception;
  * (400) or a not-found (404), since the request itself is well-formed and
  * the listing exists; it's specifically unavailable for those dates.
  */
-@SuppressWarnings("serial")
 public class BookingConflictException extends RuntimeException {
+
+    private static final long serialVersionUID = 1L;
+
     public BookingConflictException(String message) {
         super(message);
     }

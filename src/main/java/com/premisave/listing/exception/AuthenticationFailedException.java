@@ -9,8 +9,10 @@ package com.premisave.listing.exception;
  * whether auth-service is actually up, re-authenticate), not a bug that
  * needs an ERROR-level trace every time it happens.
  */
-@SuppressWarnings("serial")
 public class AuthenticationFailedException extends RuntimeException {
+
+    private static final long serialVersionUID = 1L;
+
     public AuthenticationFailedException(String message) {
         super(message);
     }

@@ -12,8 +12,10 @@ package com.premisave.listing.exception;
  * anything either (login itself likely goes through the same downed
  * service). Mapped to HTTP 503 by GlobalExceptionHandler.
  */
-@SuppressWarnings("serial")
 public class AuthServiceUnavailableException extends RuntimeException {
+
+    private static final long serialVersionUID = 1L;
+
     public AuthServiceUnavailableException(String message) {
         super(message);
     }
